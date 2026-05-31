@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi Pekerja</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f1ec;--surface:#faf8f5;--surface2:#ede9e2;--border:#d6d0c6;
+  --text:#1a1814;--text2:#6b6760;--text3:#9b9790;
+  --green:#2d6a4f;--gl:#d8f3e8;--gd:#52b788;
+  --red:#c1121f;--rl:#fde8ea;
+  --warn:#d4841a;--wl:#fef3e2;
+  --purple:#7b3fa0;--pl:#f3e8ff;
+  --r:12px;--rs:8px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6}
+header{background:var(--green);color:#fff;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.hi{max-width:680px;margin:auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hb{display:flex;align-items:center;gap:10px}
+.hico{width:36px;height:36px;background:rgba(255,255,255,.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.htitle{font-size:16px;font-weight:600}.hsub{font-size:12px;opacity:.75}
+.hdate{font-size:12px;background:rgba(255,255,255,.15);padding:5px 12px;border-radius:20px;font-weight:500;white-space:nowrap}
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:65px;z-index:99}
+.tabs-inner{max-width:680px;margin:auto;display:flex}
+.tab-btn{flex:1;padding:13px 8px;background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text3);border-bottom:2.5px solid transparent;transition:color .2s,border-color .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab-btn.active{color:var(--green);border-bottom-color:var(--green)}
+main{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.05);padding:20px;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.spinner{width:40px;height:40px;border:3px solid var(--surface2);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#cam-section{display:none}
+.cam-wrap{position:relative;width:100%;background:#111;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3;max-height:380px}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+#face-canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.face-hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:5px 14px;border-radius:20px;white-space:nowrap;pointer-events:none}
+.face-frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);width:45%;aspect-ratio:3/4;border:2px dashed rgba(255,255,255,.3);border-radius:50% 50% 45% 45%;pointer-events:none}
+#btn-flip{position:absolute;top:10px;right:10px;width:40px;height:40px;background:rgba(0,0,0,.45);color:#fff;border:1.5px solid rgba(255,255,255,.35);border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#btn-flip:disabled{opacity:.4}
+.absen-wrap{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+#btn-absen{width:100%;padding:17px;background:var(--green);color:#fff;border:none;border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(45,106,79,.35);display:flex;align-items:center;justify-content:center;gap:9px;transition:background .18s,transform .12s}
+#btn-absen:active:not(:disabled){transform:scale(.98)}
+#btn-absen:disabled{background:var(--surface2);color:var(--text3);box-shadow:none;cursor:not-allowed}
+.counter-row{display:flex;align-items:center;justify-content:space-between;background:var(--gl);border:1px solid #b7e4c7;border-radius:var(--rs);padding:12px 16px;margin-bottom:16px}
+.counter-num{font-size:24px;font-weight:700;color:var(--green);font-family:'DM Mono',monospace}
+#status-area{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:var(--rs);font-size:14px;font-weight:500;padding:12px 16px;text-align:center;transition:all .3s}
+.s-idle{background:transparent;color:transparent}
+.s-ok{background:var(--gl);color:#1b4332;border:1px solid #b7e4c7}
+.s-err{background:var(--rl);color:#7d0010;border:1px solid #f5c6cb}
+.s-warn{background:var(--wl);color:#7a4e0a;border:1px solid #fcd68c}
+.s-load{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.absen-list{list-style:none;display:flex;flex-direction:column;gap:7px}
+.absen-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border-radius:var(--rs);font-size:13px}
+.absen-av{width:30px;height:30px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;flex-shrink:0}
+.rrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.rlabel{font-size:13px;font-weight:500;min-width:90px;flex-shrink:0}
+.rmid{flex:1;display:flex;align-items:center;gap:6px}
+input.rcount{border:1.5px solid var(--border);border-radius:var(--rs);padding:8px 10px;font-family:'DM Sans',sans-serif;font-size:14px;background:var(--surface);color:var(--text);outline:none;width:70px}
+input.rcount:focus{border-color:var(--green)}
+.rrate{font-size:12px;color:var(--text3);white-space:nowrap}
+.rresult{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--green);min-width:90px;text-align:right;flex-shrink:0}
+.rauto{background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--rs);padding:8px 10px;font-family:'DM Mono',monospace;font-size:14px;color:var(--text2);width:70px}
+.xrow{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+input.xdesc{flex:1;border:1.5px solid var(--border);border-radius:var(--rs);padding:8px 10px;font-family:'DM Sans',sans-serif;font-size:13px;background:var(--surface);color:var(--text);outline:none}
+input.xdesc:focus{border-color:var(--green)}
+input.xnom{border:1.5px solid var(--border);border-radius:var(--rs);padding:8px 10px;font-family:'DM Mono',monospace;font-size:13px;background:var(--surface);color:var(--text);outline:none;width:105px}
+input.xnom:focus{border-color:var(--green)}
+input.pnom{border-color:#d4b8e8}input.pnom:focus{border-color:var(--purple)}
+.xresult{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--green);min-width:80px;text-align:right}
+.presult{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--purple);min-width:80px;text-align:right}
+.btn-del{background:none;border:1px solid var(--border);border-radius:6px;width:28px;height:28px;cursor:pointer;color:var(--text3);font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-del:hover{background:var(--rl);color:var(--red);border-color:#f5b8be}
+.btn-add{background:none;border:1.5px dashed var(--border);border-radius:var(--rs);padding:9px 16px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;width:100%;margin-top:4px}
+.btn-add-g{color:var(--green)}.btn-add-g:hover{background:var(--gl);border-color:var(--gd)}
+.btn-add-p{color:var(--purple);border-color:#d4b8e8}.btn-add-p:hover{background:var(--pl);border-color:var(--purple)}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.subtotal-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:var(--rs);margin-bottom:8px}
+.st-plus{background:#edf7f2;border:1px solid #b7e4c7}.st-minus{background:var(--pl);border:1px solid #d4b8e8}
+.st-lp{font-size:13px;font-weight:500;color:#1b4332}.st-lm{font-size:13px;font-weight:500;color:var(--purple)}
+.st-vp{font-family:'DM Mono',monospace;font-size:14px;font-weight:600;color:var(--green)}
+.st-vm{font-family:'DM Mono',monospace;font-size:14px;font-weight:600;color:var(--purple)}
+.total-row{display:flex;align-items:center;justify-content:space-between;background:var(--text);color:#fff;border-radius:var(--r);padding:18px 20px;margin-top:8px}
+.total-label{font-size:14px;font-weight:600}
+.total-amount{font-family:'DM Mono',monospace;font-size:22px;font-weight:700}
+.btn-primary{width:100%;padding:15px;background:var(--green);color:#fff;border:none;border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(45,106,79,.3);display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
+.riwayat-item{border:1px solid var(--border);border-radius:var(--r);background:var(--surface);overflow:hidden;margin-bottom:10px}
+.riwayat-header{display:flex;align-items:center;padding:14px 16px;cursor:pointer;gap:12px}
+.riwayat-header:hover{background:var(--surface2)}
+.date-badge{background:var(--green);color:#fff;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;font-family:'DM Mono',monospace;white-space:nowrap}
+.ri-info{flex:1}.ri-p{font-size:13px;font-weight:500}.ri-t{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:1px}
+.ri-chev{color:var(--text3);font-size:16px;transition:transform .25s}
+.riwayat-item.open .ri-chev{transform:rotate(180deg)}
+.riwayat-body{display:none;padding:0 16px 14px;border-top:1px solid var(--border)}
+.riwayat-item.open .riwayat-body{display:block}
+.drow{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--surface2)}
+.drow:last-child{border-bottom:none}
+.dl{color:var(--text2)}.dv{font-family:'DM Mono',monospace;font-weight:500}.dv.minus{color:var(--purple)}
+.btn-del-ri{margin-top:10px;background:none;border:1px solid var(--border);border-radius:var(--rs);padding:7px 14px;font-size:12px;color:var(--red);cursor:pointer;font-family:'DM Sans',sans-serif}
+.btn-del-ri:hover{background:var(--rl)}
+.empty-msg{text-align:center;padding:40px 20px;color:var(--text3);font-size:14px}
+#modal{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:20px}
+#modal.show{display:flex}
+.modal-card{background:var(--surface);border-radius:20px;padding:32px 28px;text-align:center;max-width:300px;width:100%;animation:pop .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-icon{width:64px;height:64px;background:var(--gl);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:30px}
+.modal-num{font-family:'DM Mono',monospace;font-size:36px;font-weight:700;color:var(--green);margin-bottom:4px}
+.btn-mc{background:var(--green);color:#fff;border:none;border-radius:var(--r);padding:12px 32px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;margin-top:16px}
+.badge{background:var(--gl);color:var(--green);font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px}
+.sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+@media(max-width:420px){.rlabel{min-width:72px}.rresult{min-width:72px}.total-amount{font-size:18px}input.xnom{width:88px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hi">
+    <div class="hb">
+      <div class="hico">🌾</div>
+      <div><div class="htitle">Absensi Pekerja</div><div class="hsub">MediaPipe FaceMesh</div></div>
+    </div>
+    <div class="hdate" id="hdate"></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tabs-inner">
+    <button class="tab-btn active" data-tab="absen" onclick="switchTab('absen')">📋 Absensi</button>
+    <button class="tab-btn" data-tab="rekap" onclick="switchTab('rekap')">💰 Rekap</button>
+    <button class="tab-btn" data-tab="riwayat" onclick="switchTab('riwayat')">📅 Riwayat</button>
+  </div>
+</nav>
+
+<main>
+
+<div id="tab-absen" class="tab-panel active">
+  <div class="counter-row">
+    <div>
+      <div style="font-size:13px;color:#1b4332;font-weight:500">Pekerja absen hari ini</div>
+      <div style="font-size:11px;color:var(--gd)" id="last-time">Belum ada absensi</div>
+    </div>
+    <div class="counter-num" id="counter">0</div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div id="loader-section" style="padding:40px 20px;text-align:center">
+      <div class="spinner"></div>
+      <div style="color:var(--text2);font-size:14px" id="loader-text">Memuat MediaPipe FaceMesh…</div>
+      <div style="color:var(--text3);font-size:12px;margin-top:4px">Butuh internet, tunggu sebentar</div>
+    </div>
+    <div id="cam-section" style="padding:16px">
+      <div class="cam-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="face-canvas"></canvas>
+        <div class="face-frame"></div>
+        <div class="face-hint" id="face-hint">Posisikan wajah di bingkai</div>
+        <button id="btn-flip" onclick="flipCam()" title="Ganti kamera">🔄</button>
+      </div>
+      <div class="absen-wrap">
+        <div id="status-area" class="s-idle"></div>
+        <button id="btn-absen" onclick="doAbsen()">👤 ABSEN SEKARANG</button>
+        <div style="font-size:11px;color:var(--text3);text-align:center">Klik saat wajah terlihat jelas di kamera</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-header">
+      <div class="card-title" style="margin-bottom:0">📝 Daftar Absen Hari Ini</div>
+      <span class="badge" id="badge-count">0 orang</span>
+    </div>
+    <ul class="absen-list" id="absen-list">
+      <li style="color:var(--text3);font-size:13px;padding:12px 0;text-align:center">Belum ada absensi hari ini</li>
+    </ul>
+  </div>
+</div>
+
+<div id="tab-rekap" class="tab-panel">
+  <div class="card">
+    <div class="card-title">💰 Pengeluaran</div>
+    <div class="rrow">
+      <div class="rlabel">Pekerja</div>
+      <div class="rmid"><div class="rauto" id="r-pn">0</div><span style="color:var(--text3);font-size:13px">×</span><span class="rrate">Rp 65.000</span></div>
+      <div class="rresult" id="r-pv">Rp 0</div>
+    </div>
+    <div class="rrow">
+      <div class="rlabel">Ngobat</div>
+      <div class="rmid"><input type="number" class="rcount" id="r-ng" min="0" value="0" oninput="calcRekap()"><span style="color:var(--text3);font-size:13px">×</span><span class="rrate">Rp 15.000</span></div>
+      <div class="rresult" id="r-ngv">Rp 0</div>
+    </div>
+    <div class="rrow">
+      <div class="rlabel">Nyangkul</div>
+      <div class="rmid"><input type="number" class="rcount" id="r-ny" min="0" value="0" oninput="calcRekap()"><span style="color:var(--text3);font-size:13px">×</span><span class="rrate">Rp 10.000</span></div>
+      <div class="rresult" id="r-nyv">Rp 0</div>
+    </div>
+    <div class="rrow">
+      <div class="rlabel">Lembur</div>
+      <div class="rmid"><input type="number" class="rcount" id="r-lb" min="0" value="0" oninput="calcRekap()"><span style="color:var(--text3);font-size:13px">jam</span><span class="rrate">× Rp 10.000</span></div>
+      <div class="rresult" id="r-lbv">Rp 0</div>
+    </div>
+    <div class="divider"></div>
+    <div class="card-title">📦 Pengeluaran Lainnya</div>
+    <div id="lainnya-con"></div>
+    <button class="btn-add btn-add-g" onclick="addLainnya()">＋ Tambah Pengeluaran Lainnya</button>
+    <div class="divider"></div>
+    <div class="card-title">✂️ Potongan / Pengurangan</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Contoh: pulang setengah hari, dll.</div>
+    <div id="potongan-con"></div>
+    <button class="btn-add btn-add-p" onclick="addPotongan()">＋ Tambah Potongan</button>
+    <div class="divider"></div>
+    <div class="subtotal-row st-plus">
+      <span class="st-lp">Subtotal Pengeluaran</span>
+      <span class="st-vp" id="sub-plus">Rp 0</span>
+    </div>
+    <div class="subtotal-row st-minus">
+      <span class="st-lm">Total Potongan</span>
+      <span class="st-vm" id="sub-minus">− Rp 0</span>
+    </div>
+    <div class="total-row">
+      <div class="total-label">TOTAL BERSIH</div>
+      <div class="total-amount" id="grand-total">Rp 0</div>
+    </div>
+    <button class="btn-primary" onclick="simpanRekap()">💾 Simpan Rekap Hari Ini</button>
+  </div>
+</div>
+
+<div id="tab-riwayat" class="tab-panel">
+  <div class="card">
+    <div class="card-title">📅 Riwayat Rekap Harian</div>
+    <div id="riwayat-con"><div class="empty-msg">Belum ada riwayat tersimpan</div></div>
+  </div>
+</div>
+
+</main>
+
+<div id="modal">
+  <div class="modal-card">
+    <div class="modal-icon">✅</div>
+    <div style="font-size:18px;font-weight:700;margin-bottom:6px">Absensi Berhasil!</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Wajah terdeteksi dan dicatat</div>
+    <div class="modal-num" id="modal-num">1</div>
+    <div style="font-size:12px;color:var(--text3)">pekerja absen hari ini</div>
+    <button class="btn-mc" onclick="closeModal()">Oke</button>
+  </div>
+</div>
+
+<!-- MediaPipe FaceMesh via CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/face_mesh.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1632090044/camera_utils.js"></script>
+
+<script>
+// ═══════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════
+// Threshold cosine similarity — makin tinggi makin ketat (max 1.0)
+// MediaPipe menghasilkan 468 landmark 3D — kita ekstrak 40 titik kunci
+// dan hitung cosine similarity antar vektor geometri wajah
+const THRESHOLD  = 0.985; // >= ini dianggap orang SAMA (sangat ketat)
+const N_SHOTS    = 3;
+const SHOT_DELAY = 300;
+const COOLDOWN   = 1500;
+const RP=65000,RN=15000,RNY=10000,RL=10000;
+
+// Indeks landmark kunci MediaPipe (dari 468 titik, pilih yang paling diskriminatif)
+// Mencakup: kontur wajah, hidung, mata, mulut, dahi
+const KEY_LM = [
+  10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,
+  176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,
+  1,4,5,195,197,6,168,8,9,151
+];
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let faceMesh = null;
+let camUtils = null;
+let lastLandmarks = null; // landmark terakhir dari loop MediaPipe
+let loaded = false;
+let busy = false;
+let switching = false;
+let lastFail = 0;
+let videoStream = null;
+let facing = 'environment';
+let lid=0, pid=0;
+
+// ═══════════════════════════════════════════
+//  DATE / FORMAT
+// ═══════════════════════════════════════════
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function pad(n){return String(n).padStart(2,'0')}
+function formatDate(k){const[y,m,d]=k.split('-');const mn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];return parseInt(d)+' '+mn[parseInt(m)-1]+' '+y}
+function formatTime(ts){const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}
+function fRp(n){return 'Rp '+Math.round(n).toLocaleString('id-ID')}
+(function(){
+  const d=new Date();
+  const dy=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const mn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  document.getElementById('hdate').textContent=dy[d.getDay()]+', '+d.getDate()+' '+mn[d.getMonth()];
+})();
+
+// ═══════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════
+function getA(){try{const r=localStorage.getItem('a_'+todayKey());return r?JSON.parse(r):{list:[],templates:[]}}catch(e){return{list:[],templates:[]}}}
+function setA(d){localStorage.setItem('a_'+todayKey(),JSON.stringify(d))}
+function getR(){try{const r=localStorage.getItem('riwayat');return r?JSON.parse(r):[]}catch(e){return[]}}
+function setR(d){localStorage.setItem('riwayat',JSON.stringify(d))}
+function getSavedRekap(){try{const r=localStorage.getItem('rekap_'+todayKey());return r?JSON.parse(r):null}catch(e){return null}}
+
+// ═══════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════
+function switchTab(name){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelector('[data-tab="'+name+'"]').classList.add('active');
+  if(name==='riwayat')renderRiwayat();
+  if(name==='rekap'){loadSavedRekap();calcRekap();}
+}
+
+// ═══════════════════════════════════════════
+//  MEDIAPIPE INIT
+// ═══════════════════════════════════════════
+async function init(){
+  try{
+    setLoaderText('Memuat MediaPipe FaceMesh…');
+
+    faceMesh = new FaceMesh({locateFile: f =>
+      'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619/'+f
+    });
+
+    faceMesh.setOptions({
+      maxNumFaces: 1,
+      refineLandmarks: false, // false = lebih ringan
+      minDetectionConfidence: 0.6,
+      minTrackingConfidence: 0.6
+    });
+
+    faceMesh.onResults(onResults);
+
+    setLoaderText('Membuka kamera…');
+    await startCam('environment');
+    loaded = true;
+
+  }catch(e){
+    showLoaderError('Gagal memuat: '+e.message);
+  }
+}
+
+function onResults(results){
+  // Simpan landmark terakhir untuk diambil saat tombol diklik
+  const canvas = document.getElementById('face-canvas');
+  const video  = document.getElementById('video');
+  canvas.width  = video.videoWidth  || 320;
+  canvas.height = video.videoHeight || 240;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const hint = document.getElementById('face-hint');
+
+  if(results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0){
+    lastLandmarks = results.multiFaceLandmarks[0];
+    // Gambar titik-titik landmark hijau kecil
+    const lm = lastLandmarks;
+    ctx.fillStyle = 'rgba(82,183,136,0.8)';
+    // Gambar subset landmark saja agar ringan
+    KEY_LM.forEach(i=>{
+      const p = lm[i];
+      ctx.beginPath();
+      ctx.arc(p.x*canvas.width, p.y*canvas.height, 2, 0, Math.PI*2);
+      ctx.fill();
+    });
+    // Kotak wajah
+    const xs = lm.map(p=>p.x*canvas.width);
+    const ys = lm.map(p=>p.y*canvas.height);
+    const x1=Math.min(...xs),y1=Math.min(...ys),x2=Math.max(...xs),y2=Math.max(...ys);
+    ctx.strokeStyle='#52b788'; ctx.lineWidth=2;
+    ctx.strokeRect(x1,y1,x2-x1,y2-y1);
+
+    hint.textContent='✅ Wajah terdeteksi — klik ABSEN';
+    hint.style.background='rgba(45,106,79,0.7)';
+  } else {
+    lastLandmarks = null;
+    hint.textContent='Posisikan wajah di bingkai';
+    hint.style.background='rgba(0,0,0,0.55)';
+  }
+}
+
+// ═══════════════════════════════════════════
+//  CAMERA
+// ═══════════════════════════════════════════
+async function startCam(f){
+  // Hentikan kamera lama
+  if(camUtils){ try{camUtils.stop();}catch(e){} camUtils=null; }
+  if(videoStream){ videoStream.getTracks().forEach(t=>t.stop()); videoStream=null; }
+  facing=f;
+
+  try{
+    videoStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:f},width:{ideal:320},height:{ideal:240}}
+    });
+    const video = document.getElementById('video');
+    video.srcObject = videoStream;
+    const mir = f==='user'?'scaleX(-1)':'none';
+    video.style.transform=mir;
+    document.getElementById('face-canvas').style.transform=mir;
+    await new Promise(r=>video.addEventListener('loadedmetadata',r,{once:true}));
+
+    // Mulai loop MediaPipe via Camera utils
+    camUtils = new Camera(video, {
+      onFrame: async()=>{
+        if(faceMesh) await faceMesh.send({image:video});
+      },
+      width:320, height:240
+    });
+    await camUtils.start();
+
+    document.getElementById('loader-section').style.display='none';
+    document.getElementById('cam-section').style.display='block';
+
+  }catch(e){
+    showLoaderError('Kamera tidak bisa diakses. Izinkan akses kamera lalu muat ulang.');
+  }
+}
+
+async function flipCam(){
+  if(switching||!loaded)return;
+  switching=true;
+  const btn=document.getElementById('btn-flip');
+  btn.disabled=true; btn.textContent='⏳';
+  lastLandmarks=null;
+  await startCam(facing==='environment'?'user':'environment');
+  btn.textContent='🔄'; btn.disabled=false; switching=false;
+}
+
+function setLoaderText(t){
+  const el=document.getElementById('loader-text');
+  if(el)el.textContent=t;
+}
+function showLoaderError(msg){
+  document.getElementById('loader-section').innerHTML=
+    '<div style="text-align:center;padding:20px">'+
+    '<div style="font-size:32px;margin-bottom:10px">⚠️</div>'+
+    '<div style="font-weight:600;margin-bottom:6px">'+msg+'</div>'+
+    '<div style="font-size:12px;color:var(--text3);margin-bottom:14px">Pastikan internet aktif</div>'+
+    '<button onclick="location.reload()" style="background:var(--green);color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:14px">🔄 Muat Ulang</button></div>';
+}
+
+// ═══════════════════════════════════════════
+//  GEOMETRI WAJAH — ekstrak vektor dari landmark
+//  Menggunakan jarak antar pasangan titik kunci
+//  yang dinormalisasi terhadap lebar wajah.
+//  Hasil: vektor ~40 dimensi yang unik per orang.
+// ═══════════════════════════════════════════
+// Pasangan titik untuk hitung jarak (fitur geometri)
+const PAIRS = [
+  [10,152],[234,454],[127,356],[21,251],[54,284],  // kontur
+  [1,168],[4,5],[195,197],                          // hidung
+  [33,263],[133,362],[159,386],[145,374],           // mata
+  [61,291],[39,269],[0,17],[13,14],                 // mulut
+  [10,1],[152,1],[234,1],[454,1],                   // hidung ke titik lain
+  [33,133],[263,362],[159,145],[386,374],           // rasio mata
+  [61,39],[291,269],[0,13],[17,14],                 // rasio mulut
+  [10,33],[10,263],[152,61],[152,291],              // simetri
+  [234,33],[454,263],[127,61],[356,291],            // lebar
+  [21,159],[251,386],[54,145],[284,374],            // tinggi
+];
+
+function extractGeometry(landmarks){
+  // Hitung jarak inter-landmark ternormalisasi
+  // Normalisasi: bagi dengan jarak antar pipi (234–454) = "lebar wajah"
+  const lm = landmarks;
+  const faceW = dist3d(lm[234],lm[454]);
+  if(faceW < 0.01) return null; // wajah terlalu kecil
+
+  const vec = new Float32Array(PAIRS.length);
+  for(let i=0;i<PAIRS.length;i++){
+    const [a,b]=PAIRS[i];
+    vec[i] = dist3d(lm[a],lm[b]) / faceW;
+  }
+  return vec;
+}
+
+function dist3d(a,b){
+  const dx=a.x-b.x, dy=a.y-b.y, dz=(a.z||0)-(b.z||0);
+  return Math.sqrt(dx*dx+dy*dy+dz*dz);
+}
+
+// Cosine similarity (0–1, makin tinggi makin mirip)
+function cosineSim(a,b){
+  let dot=0,na=0,nb=0;
+  for(let i=0;i<a.length;i++){dot+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i];}
+  return dot/(Math.sqrt(na)*Math.sqrt(nb));
+}
+
+// Hitung rata-rata vektor (centroid)
+function centroid(vecs){
+  const len=vecs[0].length, c=new Float32Array(len);
+  for(const v of vecs) for(let i=0;i<len;i++) c[i]+=v[i];
+  for(let i=0;i<len;i++) c[i]/=vecs.length;
+  return c;
+}
+
+function isDup(newVec, templates){
+  for(const t of templates){
+    const stored=new Float32Array(Object.values(t));
+    const sim=cosineSim(newVec,stored);
+    if(sim>=THRESHOLD) return true;
+  }
+  return false;
+}
+
+// ═══════════════════════════════════════════
+//  ABSENSI
+// ═══════════════════════════════════════════
+async function doAbsen(){
+  if(busy||!loaded)return;
+  const now=Date.now();
+  if(now-lastFail<COOLDOWN){
+    const s=((COOLDOWN-(now-lastFail))/1000).toFixed(1);
+    setStatus('s-warn','⏳ Tunggu '+s+'s');
+    return;
+  }
+  if(!lastLandmarks){
+    setStatus('s-err','❌ Wajah tidak terdeteksi. Posisikan wajah dengan jelas.');
+    return;
+  }
+
+  busy=true;
+  const btn=document.getElementById('btn-absen');
+  btn.disabled=true;
+
+  try{
+    // Ambil N_SHOTS sampel geometri wajah
+    const vecs=[];
+    for(let i=0;i<N_SHOTS;i++){
+      btn.innerHTML='📸 Scan '+(i+1)+'/'+N_SHOTS+'…';
+      setStatus('s-load','📸 Mengambil data wajah '+(i+1)+'/'+N_SHOTS+'…');
+      // Tunggu sebentar agar MediaPipe update landmark
+      await delay(SHOT_DELAY);
+      if(lastLandmarks){
+        const v=extractGeometry(lastLandmarks);
+        if(v) vecs.push(v);
+      }
+    }
+
+    if(vecs.length<2){
+      fail('❌ Tidak cukup data wajah. Tatap kamera dengan jelas.'); return;
+    }
+
+    const template=centroid(vecs);
+    const data=getA();
+
+    if(isDup(template,data.templates)){
+      setStatus('s-warn','⚠️ Wajah ini sudah absen hari ini!');
+      lastFail=Date.now(); resetBtn(); return;
+    }
+
+    // Simpan
+    const ts=Date.now(), idx=data.list.length+1;
+    data.list.push({idx,time:ts});
+    data.templates.push(Array.from(template));
+    setA(data);
+    renderList(); updateCounter(); syncPekerja();
+    showModal(idx);
+    setStatus('s-ok','✅ Absensi #'+idx+' berhasil — '+formatTime(ts));
+
+  }catch(e){
+    fail('❌ Error: '+e.message);
+  }
+  resetBtn();
+}
+
+function delay(ms){return new Promise(r=>setTimeout(r,ms))}
+function fail(msg){setStatus('s-err',msg);lastFail=Date.now();resetBtn();}
+function resetBtn(){busy=false;const b=document.getElementById('btn-absen');b.disabled=false;b.innerHTML='👤 ABSEN SEKARANG';}
+function setStatus(cls,msg){
+  const el=document.getElementById('status-area');
+  el.className=cls; el.textContent=msg;
+  if(cls==='s-ok'||cls==='s-err'||cls==='s-warn')
+    setTimeout(()=>{el.className='s-idle';el.textContent='';},4500);
+}
+
+// ── LIST & COUNTER ──
+function renderList(){
+  const data=getA(),ul=document.getElementById('absen-list');
+  if(!data.list.length){ul.innerHTML='<li style="color:var(--text3);font-size:13px;padding:12px 0;text-align:center">Belum ada absensi hari ini</li>';return;}
+  ul.innerHTML=data.list.slice().reverse().map(it=>
+    '<li class="absen-item"><div class="absen-av">'+it.idx+'</div>'+
+    '<div style="font-weight:500;flex:1">Pekerja #'+it.idx+'</div>'+
+    '<div style="font-family:DM Mono,monospace;font-size:12px;color:var(--text3)">'+formatTime(it.time)+'</div></li>'
+  ).join('');
+}
+function updateCounter(){
+  const d=getA(),n=d.list.length;
+  document.getElementById('counter').textContent=n;
+  document.getElementById('badge-count').textContent=n+' orang';
+  if(n>0)document.getElementById('last-time').textContent='Terakhir: '+formatTime(d.list[n-1].time);
+}
+
+// ── MODAL ──
+function showModal(n){document.getElementById('modal-num').textContent=n;document.getElementById('modal').classList.add('show')}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+
+// ── REKAP ──
+function syncPekerja(){
+  const n=getA().list.length;
+  document.getElementById('r-pn').textContent=n;
+  document.getElementById('r-pv').textContent=fRp(n*RP);
+  calcRekap();
+}
+function calcRekap(){
+  const p=getA().list.length*RP;
+  const ng=(parseInt(document.getElementById('r-ng')?.value)||0)*RN;
+  const ny=(parseInt(document.getElementById('r-ny')?.value)||0)*RNY;
+  const lb=(parseInt(document.getElementById('r-lb')?.value)||0)*RL;
+  document.getElementById('r-pn').textContent=getA().list.length;
+  document.getElementById('r-pv').textContent=fRp(p);
+  document.getElementById('r-ngv').textContent=fRp(ng);
+  document.getElementById('r-nyv').textContent=fRp(ny);
+  document.getElementById('r-lbv').textContent=fRp(lb);
+  let lt=0;
+  document.querySelectorAll('.xrow.lainnya').forEach(row=>{
+    const v=parseInt(row.querySelector('.xnom')?.value)||0;
+    row.querySelector('.xresult').textContent=fRp(v);lt+=v;
+  });
+  let pt=0;
+  document.querySelectorAll('.xrow.potongan').forEach(row=>{
+    const v=parseInt(row.querySelector('.xnom')?.value)||0;
+    row.querySelector('.presult').textContent='− '+fRp(v);pt+=v;
+  });
+  const sub=p+ng+ny+lb+lt;
+  document.getElementById('sub-plus').textContent=fRp(sub);
+  document.getElementById('sub-minus').textContent='− '+fRp(pt);
+  document.getElementById('grand-total').textContent=fRp(Math.max(0,sub-pt));
+}
+function addLainnya(){
+  const id='l'+(++lid);
+  const row=document.createElement('div');
+  row.className='xrow lainnya';row.id=id;
+  row.innerHTML='<input type="text" class="xdesc" placeholder="Keterangan…" oninput="calcRekap()">'+
+    '<input type="number" class="xnom" min="0" placeholder="0" oninput="calcRekap()">'+
+    '<div class="xresult">Rp 0</div>'+
+    '<button class="btn-del" onclick="delRow(\''+id+'\')" title="Hapus">✕</button>';
+  document.getElementById('lainnya-con').appendChild(row);calcRekap();
+}
+function addPotongan(){
+  const id='p'+(++pid);
+  const row=document.createElement('div');
+  row.className='xrow potongan';row.id=id;
+  row.innerHTML='<input type="text" class="xdesc" placeholder="Keterangan potongan…" oninput="calcRekap()">'+
+    '<input type="number" class="xnom pnom" min="0" placeholder="0" oninput="calcRekap()">'+
+    '<div class="presult">− Rp 0</div>'+
+    '<button class="btn-del" onclick="delRow(\''+id+'\')" title="Hapus">✕</button>';
+  document.getElementById('potongan-con').appendChild(row);calcRekap();
+}
+function delRow(id){const el=document.getElementById(id);if(el){el.remove();calcRekap();}}
+function getRekapVals(){
+  const l=[],p=[];
+  document.querySelectorAll('.xrow.lainnya').forEach(row=>{
+    const desc=row.querySelector('.xdesc')?.value||'';
+    const val=parseInt(row.querySelector('.xnom')?.value)||0;
+    if(desc||val)l.push({desc,val});
+  });
+  document.querySelectorAll('.xrow.potongan').forEach(row=>{
+    const desc=row.querySelector('.xdesc')?.value||'';
+    const val=parseInt(row.querySelector('.xnom')?.value)||0;
+    if(desc||val)p.push({desc,val});
+  });
+  return{pekerja:getA().list.length,ngobat:parseInt(document.getElementById('r-ng')?.value)||0,
+    nyangkul:parseInt(document.getElementById('r-ny')?.value)||0,
+    lembur:parseInt(document.getElementById('r-lb')?.value)||0,lainnya:l,potongan:p};
+}
+function simpanRekap(){
+  const v=getRekapVals();
+  const pv=v.pekerja*RP,nv=v.ngobat*RN,nyv=v.nyangkul*RNY,lv=v.lembur*RL;
+  const lt=v.lainnya.reduce((s,i)=>s+i.val,0);
+  const pt=v.potongan.reduce((s,i)=>s+i.val,0);
+  const sub=pv+nv+nyv+lv+lt,grand=Math.max(0,sub-pt);
+  const entry={tanggal:todayKey(),pekerja:v.pekerja,ngobat:v.ngobat,nyangkul:v.nyangkul,lembur:v.lembur,
+    lainnya:v.lainnya,potongan:v.potongan,subtotal:sub,potonganTotal:pt,total:grand,savedAt:Date.now()};
+  const riwayat=getR().filter(r=>r.tanggal!==todayKey());
+  riwayat.unshift(entry);setR(riwayat);
+  localStorage.setItem('rekap_'+todayKey(),JSON.stringify(entry));
+  alert('✅ Rekap berhasil disimpan!');
+}
+function loadSavedRekap(){
+  const s=getSavedRekap();if(!s)return;
+  if(document.getElementById('r-ng'))document.getElementById('r-ng').value=s.ngobat||0;
+  if(document.getElementById('r-ny'))document.getElementById('r-ny').value=s.nyangkul||0;
+  if(document.getElementById('r-lb'))document.getElementById('r-lb').value=s.lembur||0;
+  document.getElementById('lainnya-con').innerHTML='';lid=0;
+  (s.lainnya||[]).forEach(it=>{addLainnya();const rows=document.querySelectorAll('.xrow.lainnya'),last=rows[rows.length-1];if(last){last.querySelector('.xdesc').value=it.desc||'';last.querySelector('.xnom').value=it.val||0;}});
+  document.getElementById('potongan-con').innerHTML='';pid=0;
+  (s.potongan||[]).forEach(it=>{addPotongan();const rows=document.querySelectorAll('.xrow.potongan'),last=rows[rows.length-1];if(last){last.querySelector('.xdesc').value=it.desc||'';last.querySelector('.xnom').value=it.val||0;}});
+}
+
+// ── RIWAYAT ──
+function renderRiwayat(){
+  const riwayat=getR(),con=document.getElementById('riwayat-con');
+  if(!riwayat.length){con.innerHTML='<div class="empty-msg">📭 Belum ada riwayat tersimpan</div>';return;}
+  con.innerHTML=riwayat.map((e,i)=>{
+    const lR=(e.lainnya||[]).map(l=>'<div class="drow"><span class="dl">└ '+(l.desc||'Lainnya')+'</span><span class="dv">'+fRp(l.val)+'</span></div>').join('');
+    const pR=(e.potongan||[]).map(p=>'<div class="drow"><span class="dl">└ '+(p.desc||'Potongan')+'</span><span class="dv minus">− '+fRp(p.val)+'</span></div>').join('');
+    return '<div class="riwayat-item" id="ri'+i+'">'+
+      '<div class="riwayat-header" onclick="toggleRi('+i+')">'+
+      '<div class="date-badge">'+formatDate(e.tanggal)+'</div>'+
+      '<div class="ri-info"><div class="ri-p">👥 '+e.pekerja+' pekerja</div>'+
+      '<div class="ri-t">Total: '+fRp(e.total)+'</div></div>'+
+      '<span class="ri-chev">▾</span></div>'+
+      '<div class="riwayat-body"><div style="height:10px"></div>'+
+      '<div class="drow"><span class="dl">Pekerja ('+e.pekerja+'×Rp65.000)</span><span class="dv">'+fRp(e.pekerja*RP)+'</span></div>'+
+      '<div class="drow"><span class="dl">Ngobat ('+e.ngobat+'×Rp15.000)</span><span class="dv">'+fRp(e.ngobat*RN)+'</span></div>'+
+      '<div class="drow"><span class="dl">Nyangkul ('+e.nyangkul+'×Rp10.000)</span><span class="dv">'+fRp(e.nyangkul*RNY)+'</span></div>'+
+      '<div class="drow"><span class="dl">Lembur ('+e.lembur+' jam×Rp10.000)</span><span class="dv">'+fRp(e.lembur*RL)+'</span></div>'+
+      lR+'<div class="drow" style="font-weight:600"><span class="dl">Subtotal</span><span class="dv">'+fRp(e.subtotal||e.total)+'</span></div>'+
+      pR+((e.potonganTotal||0)>0?'<div class="drow"><span class="dl">Total Potongan</span><span class="dv minus">− '+fRp(e.potonganTotal)+'</span></div>':'')+
+      '<div class="drow" style="font-weight:700;border-top:1px solid var(--border);padding-top:6px;margin-top:4px">'+
+      '<span class="dl">TOTAL BERSIH</span><span class="dv" style="color:var(--green)">'+fRp(e.total)+'</span></div>'+
+      '<button class="btn-del-ri" onclick="hapusRi(\''+e.tanggal+'\',event)">🗑 Hapus</button>'+
+      '</div></div>';
+  }).join('');
+}
+function toggleRi(i){document.getElementById('ri'+i).classList.toggle('open')}
+function hapusRi(tgl,e){
+  e.stopPropagation();
+  if(!confirm('Hapus rekap '+formatDate(tgl)+'?'))return;
+  setR(getR().filter(r=>r.tanggal!==tgl));renderRiwayat();
+}
+
+// ── START ──
+document.addEventListener('DOMContentLoaded',()=>{
+  renderList();updateCounter();syncPekerja();init();
+});
+</script>
+</body>
+</html>
